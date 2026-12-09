@@ -28,6 +28,8 @@ import {
   X,
 } from 'lucide-react'
 import { deleteTranscript, getAllTranscripts } from './services/transcriptService'
+import SpeechRecognitionPanel from './components/SpeechRecognitionPanel.jsx'
+import { getSpeechLanguageLabel, SPEECH_LANGUAGES } from './constants/speechLanguages.js'
 import './App.css'
 
 const navigation = [
@@ -44,7 +46,7 @@ function App() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [deletingTranscriptId, setDeletingTranscriptId] = useState(null)
   const [search, setSearch] = useState('')
-  const [language, setLanguage] = useState('English (US)')
+  const [language, setLanguage] = useState('en-US')
   const [notice, setNotice] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
@@ -282,7 +284,12 @@ function App() {
                     <StatCard label="Minutes this month" value={transcriptsLoading || transcriptsError ? '—' : String(Math.round(transcriptionStats.thisMonthSeconds / 60))} detail="Saved this calendar month" icon={Headphones} tone="amber" />
                   </section>
 
-                  <RecordingPanel language={language} setLanguage={setLanguage} />
+                  <RecordingPanel language={language} />
+                  <SpeechRecognitionPanel
+                    language={language}
+                    setLanguage={setLanguage}
+                    showNotice={showNotice}
+                  />
                 </>
               )}
 
@@ -337,7 +344,7 @@ function App() {
                         </tr>
                       )) : (
                         <tr><td className="empty-state" colSpan="6">
-                          {search ? `No transcriptions found for “${search}”.` : 'No transcripts yet. Create one through the transcript API to see it here.'}
+                          {search ? `No transcriptions found for “${search}”.` : 'No transcripts yet. Save a recognized transcript to see it here.'}
                         </td></tr>
                       )}
                     </tbody>
@@ -361,7 +368,7 @@ function App() {
   )
 }
 
-function RecordingPanel({ language, setLanguage }) {
+function RecordingPanel({ language }) {
   const [phase, setPhase] = useState('idle')
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [recordingError, setRecordingError] = useState('')
@@ -618,12 +625,12 @@ function RecordingPanel({ language, setLanguage }) {
           </h3>
           <p className="record-description">
             {isRecording || phase === 'paused'
-              ? 'Audio is captured locally in this browser. Speech-to-text is not running.'
+              ? 'Audio is captured locally in this browser. Speech recognition runs separately below.'
               : phase === 'recorded'
-                ? 'Your audio is ready to play back or download. No transcript has been generated.'
+                ? 'Your audio is ready to play back or download. It is separate from the recognized transcript.'
                 : phase === 'error'
                   ? 'Check the microphone message below, then try again.'
-                  : 'Record audio from your microphone. No speech recognition service is connected.'}
+                  : 'Record microphone audio locally, independently from speech recognition.'}
           </p>
 
           {(isRecording || phase === 'paused') && (
@@ -649,21 +656,6 @@ function RecordingPanel({ language, setLanguage }) {
           )}
 
           {recordingError && <div className="recording-error" role="alert"><Info size={15} /><span>{recordingError}</span></div>}
-
-          <div className="language-control">
-            <label htmlFor="recording-language"><span className="language-icon"><SlidersHorizontal size={15} /></span> Transcription language</label>
-            <div className="select-wrap">
-              <select id="recording-language" value={language} onChange={(event) => setLanguage(event.target.value)} disabled={isRecording || phase === 'paused' || phase === 'requesting' || phase === 'stopping'}>
-                <option>English (US)</option>
-                <option>English (UK)</option>
-                <option>Spanish</option>
-                <option>French</option>
-                <option>German</option>
-                <option>Japanese</option>
-              </select>
-              <ChevronDown size={15} />
-            </div>
-          </div>
 
           <div className="recording-controls">
             {phase === 'recording' ? (
@@ -693,23 +685,23 @@ function RecordingPanel({ language, setLanguage }) {
       <div className="transcript-card">
         <div className="section-heading transcript-heading">
           <div>
-            <span className="eyebrow">AUDIO CAPTURE</span>
-            <h2>Recording preview</h2>
+            <span className="eyebrow">LOCAL AUDIO</span>
+            <h2>Audio recording preview</h2>
           </div>
           <span className={`live-indicator audio-capture-status ${isRecording ? 'audio-capture-active' : ''}`}>
-            <span /> {isRecording ? 'RECORDING' : phase === 'paused' ? 'PAUSED' : 'NO TRANSCRIPT'}
+            <span /> {isRecording ? 'RECORDING' : phase === 'paused' ? 'PAUSED' : savedRecording ? 'AUDIO READY' : 'AUDIO CAPTURE ONLY'}
           </span>
         </div>
         <div className="transcript-meta">
           <span>Local microphone audio</span>
           <span className="meta-divider" />
-          <span>{language}</span>
+          <span>{getSpeechLanguageLabel(language)}</span>
           <span className="meta-time"><Clock3 size={14} /> {formattedDuration}</span>
         </div>
         <div className="transcript-body audio-preview-body">
           {savedRecording ? (
             <div className="saved-audio">
-              <p>Your audio recording is ready. Speech-to-text has not been connected.</p>
+              <p>Your audio recording is ready. It is separate from speech recognition.</p>
               <audio controls preload="metadata" src={savedRecording.url} aria-label="Recorded audio playback">
                 Your browser does not support audio playback.
               </audio>
@@ -724,14 +716,14 @@ function RecordingPanel({ language, setLanguage }) {
           ) : (
             <div className="transcript-empty">
               <span className="transcript-empty-icon"><AudioLines size={19} /></span>
-              <strong>{isRecording ? 'Audio is being recorded locally' : phase === 'paused' ? 'Recording is paused' : 'No transcript generated'}</strong>
+              <strong>{isRecording ? 'Audio is being recorded locally' : phase === 'paused' ? 'Recording is paused' : 'Local audio capture only'}</strong>
               <p>{isRecording || phase === 'paused'
-                ? 'This app is capturing audio only; it is not listening for or generating words.'
-                : 'Start a microphone recording to save an audio clip. Speech-to-text is not connected.'}</p>
+                ? 'This recorder captures audio. Speech recognition is managed separately.'
+                : 'Start a microphone recording to save an audio clip. Use the speech recognition panel to create transcript text.'}</p>
             </div>
           )}
         </div>
-        <div className="preview-note"><Info size={15} /><span>Microphone audio is processed only by your browser. No speech recognition is performed.</span></div>
+        <div className="preview-note"><Info size={15} /><span>Microphone recordings stay in this browser. Speech recognition is a separate browser feature.</span></div>
         <div className="transcript-footer">
           <span><span className={`ready-dot ${isRecording ? 'recording-ready-dot' : ''}`} /> {isRecording ? 'Recording microphone audio' : savedRecording ? 'Audio ready for playback' : 'Ready when you are'}</span>
           {savedRecording && <span className="saved-duration">{formattedDuration}</span>}
@@ -836,13 +828,13 @@ function SettingsPage({ language, setLanguage, showNotice }) {
           <div><strong>Default language</strong><p>Used when starting a new transcription.</p></div>
           <div className="select-wrap settings-select">
             <select value={language} onChange={(event) => setLanguage(event.target.value)}>
-              <option>English (US)</option><option>English (UK)</option><option>Spanish</option><option>French</option><option>German</option><option>Japanese</option>
+              {SPEECH_LANGUAGES.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
             </select>
             <ChevronDown size={15} />
           </div>
         </div>
         <div className="settings-row">
-          <div><strong>Speaker identification</strong><p>Speaker detection will be available with speech recognition.</p></div>
+          <div><strong>Speaker identification</strong><p>Speaker identification is not currently supported.</p></div>
           <span className="coming-soon">COMING SOON</span>
         </div>
         <div className="settings-footer">
