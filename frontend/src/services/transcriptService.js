@@ -1,5 +1,6 @@
 const API_BASE_URL = 'http://localhost:8081/api/transcripts'
 const TRANSCRIPTS_CHANGED_EVENT = 'speechflow:transcripts-changed'
+const TRANSCRIPT_PAGE_SIZE = 10
 
 async function request(path = '', options = {}) {
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -37,11 +38,28 @@ function notifyTranscriptsChanged() {
 }
 
 export async function getAllTranscripts() {
-  const transcripts = await request()
-  if (!Array.isArray(transcripts)) {
-    throw new Error('The transcript API returned an unexpected list response.')
+  const firstPage = await getTranscriptPage(0)
+  const transcripts = [...firstPage.content]
+
+  for (let page = 1; page < firstPage.totalPages; page += 1) {
+    const nextPage = await getTranscriptPage(page)
+    transcripts.push(...nextPage.content)
   }
+
   return transcripts
+}
+
+async function getTranscriptPage(page) {
+  const result = await request(`?page=${page}&size=${TRANSCRIPT_PAGE_SIZE}`)
+  if (
+    !result
+    || !Array.isArray(result.content)
+    || !Number.isInteger(result.totalPages)
+    || result.totalPages < 0
+  ) {
+    throw new Error('The transcript API returned an unexpected page response.')
+  }
+  return result
 }
 
 export function getTranscriptById(id) {

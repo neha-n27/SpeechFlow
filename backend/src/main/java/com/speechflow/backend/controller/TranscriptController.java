@@ -1,11 +1,11 @@
 package com.speechflow.backend.controller;
 
+import com.speechflow.backend.dto.TranscriptPageResponse;
 import com.speechflow.backend.dto.TranscriptRequest;
 import com.speechflow.backend.dto.TranscriptResponse;
 import com.speechflow.backend.service.TranscriptService;
 import jakarta.validation.Valid;
 import java.net.URI;
-import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -41,8 +42,29 @@ public class TranscriptController {
 	}
 
 	@GetMapping
-	public List<TranscriptResponse> getAllTranscripts() {
-		return transcriptService.getAllTranscripts();
+	public TranscriptPageResponse getAllTranscripts(
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size,
+			@RequestParam(defaultValue = "createdAt") String sortBy,
+			@RequestParam(defaultValue = "desc") String direction) {
+		return transcriptService.getAllTranscripts(page, size, sortBy, direction);
+	}
+
+	@GetMapping("/search")
+	public TranscriptPageResponse searchTranscripts(
+			@RequestParam(required = false) String keyword,
+			@RequestParam(required = false) String language,
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size,
+			@RequestParam(defaultValue = "createdAt") String sortBy,
+			@RequestParam(defaultValue = "desc") String direction) {
+		return transcriptService.searchTranscripts(
+				keyword,
+				language,
+				page,
+				size,
+				sortBy,
+				direction);
 	}
 
 	@GetMapping("/{id}")
