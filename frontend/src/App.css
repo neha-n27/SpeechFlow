@@ -2008,6 +2008,275 @@ tbody tr:hover {
   }
 }
 
+.speech-recognition-card {
+  margin-bottom: 25px;
+}
+
+.speech-recognition-content {
+  padding: 0 19px 19px;
+}
+
+.recognition-status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #e6eaf0;
+  border-radius: 5px;
+  color: #7d899b;
+  background: #fafbfd;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.35px;
+}
+
+.recognition-status > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a3adbb;
+}
+
+.recognition-status-active {
+  border-color: #f3dfe1;
+  color: #c6535e;
+  background: #fffafa;
+}
+
+.recognition-status-active > span,
+.recognition-recording-dot {
+  background: #e44f5d !important;
+}
+
+.speech-recognition-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 11px;
+}
+
+.recognition-language-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.recognition-language-control label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #718097;
+  font-size: 10px;
+  font-weight: 550;
+}
+
+.recognition-language-control label svg {
+  color: #8290a5;
+}
+
+.recognition-language-control .select-wrap {
+  min-width: 165px;
+}
+
+.recognition-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #66748a;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.recognition-duration > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a3adbb;
+}
+
+.recognition-duration > .recognition-recording-dot {
+  animation: recognition-pulse 1.2s ease-in-out infinite;
+}
+
+.recognition-browser-note {
+  margin: 0 0 12px;
+  color: #8995a8;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.recognized-transcript-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #53627a;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.recognized-transcript-textarea {
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  padding: 11px 12px;
+  border: 1px solid #e5eaf1;
+  border-radius: 7px;
+  color: #293a55;
+  background: #fbfcfe;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.recognized-transcript-textarea:focus-visible {
+  border-color: #90adf0;
+  outline: 2px solid #dfe9ff;
+  outline-offset: 1px;
+}
+
+.recognized-transcript-textarea::placeholder {
+  color: #a0aaba;
+}
+
+.recognition-interim {
+  margin: 7px 0 0;
+  color: #8794a7;
+  font-size: 10px;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.recognition-interim strong {
+  color: #6f7f96;
+  font-style: normal;
+}
+
+.recognition-controls,
+.recognition-transcript-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recognition-controls {
+  justify-content: space-between;
+  margin-top: 13px;
+}
+
+.recognition-start-button,
+.recognition-stop-button,
+.recognition-secondary-button,
+.recognition-save-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.recognition-start-button,
+.recognition-save-button {
+  color: #fff;
+  background: #326cdf;
+}
+
+.recognition-start-button:hover,
+.recognition-save-button:hover:not(:disabled) {
+  background: #245bc9;
+  transform: translateY(-1px);
+}
+
+.recognition-stop-button {
+  border-color: #f1d7da;
+  color: #bd4d59;
+  background: #fff9f9;
+}
+
+.recognition-stop-button:hover:not(:disabled) {
+  border-color: #e8b7bd;
+  background: #fff1f2;
+}
+
+.recognition-secondary-button {
+  border-color: #e5eaf1;
+  color: #596a84;
+  background: #fff;
+}
+
+.recognition-secondary-button:hover:not(:disabled) {
+  border-color: #cbd8ed;
+  background: #f7f9fc;
+}
+
+.recognition-start-button:disabled,
+.recognition-stop-button:disabled,
+.recognition-secondary-button:disabled,
+.recognition-save-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+
+.recognition-start-button:focus-visible,
+.recognition-stop-button:focus-visible,
+.recognition-secondary-button:focus-visible,
+.recognition-save-button:focus-visible {
+  outline: 2px solid #356bd2;
+  outline-offset: 2px;
+}
+
+@keyframes recognition-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (max-width: 680px) {
+  .speech-recognition-content {
+    padding: 0 14px 15px;
+  }
+
+  .speech-recognition-toolbar,
+  .recognition-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .recognition-language-control {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .recognition-language-control .select-wrap {
+    width: 100%;
+  }
+
+  .recognition-duration {
+    align-self: flex-end;
+  }
+
+  .recognition-transcript-actions {
+    flex-wrap: wrap;
+  }
+
+  .recognition-start-button,
+  .recognition-stop-button,
+  .recognition-save-button {
+    width: 100%;
+  }
+}
+
 @keyframes recording-pulse {
   0% {
     box-shadow: 0 0 0 0 #e44f5d66;
