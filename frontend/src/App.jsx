@@ -282,7 +282,7 @@ function App() {
                     <StatCard label="Minutes this month" value={transcriptsLoading || transcriptsError ? '—' : String(Math.round(transcriptionStats.thisMonthSeconds / 60))} detail="Saved this calendar month" icon={Headphones} tone="amber" />
                   </section>
 
-                  <RecordingPanel language={language} setLanguage={setLanguage} />
+                  <RecordingPanel language={language} setLanguage={setLanguage} showNotice={showNotice} />
                 </>
               )}
 
@@ -361,12 +361,13 @@ function App() {
   )
 }
 
-function RecordingPanel({ language, setLanguage }) {
+function RecordingPanel({ language, setLanguage, showNotice }) {
   const [phase, setPhase] = useState('idle')
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [recordingError, setRecordingError] = useState('')
   const [savedRecording, setSavedRecording] = useState(null)
   const recorderRef = useRef(null)
+  const audioRef = useRef(null)
   const streamRef = useRef(null)
   const chunksRef = useRef([])
   const recordingUrlRef = useRef(null)
@@ -383,6 +384,12 @@ function RecordingPanel({ language, setLanguage }) {
   }
 
   const clearSavedRecording = () => {
+    const audio = audioRef.current
+    if (audio) {
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+    }
     if (recordingUrlRef.current) {
       URL.revokeObjectURL(recordingUrlRef.current)
       recordingUrlRef.current = null
@@ -451,6 +458,9 @@ function RecordingPanel({ language, setLanguage }) {
 
   const startRecording = async () => {
     if (startingRef.current) return
+    if (savedRecording && !window.confirm('Starting a new recording will discard the saved recording. Continue?')) {
+      return
+    }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setPhase('error')
       setRecordingError('Microphone recording is not supported in this browser. Try a current version of Chrome, Edge, Firefox or Safari.')
@@ -542,6 +552,35 @@ function RecordingPanel({ language, setLanguage }) {
     } finally {
       startingRef.current = false
     }
+  }
+
+  const discardRecording = () => {
+    if (!savedRecording || !window.confirm('Discard this saved recording? This action cannot be undone.')) {
+      return
+    }
+
+    const recorder = recorderRef.current
+    if (recorder && recorder.state !== 'inactive') {
+      recorder.ondataavailable = null
+      recorder.onerror = null
+      recorder.onstop = null
+      recorder.stop()
+    }
+    releaseStream()
+    recorderRef.current = null
+    chunksRef.current = []
+    clearSavedRecording()
+    if (timerRef.current !== null) {
+      window.clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+    elapsedBeforeSegmentRef.current = 0
+    segmentStartedAtRef.current = null
+    failedRef.current = false
+    setElapsedSeconds(0)
+    setRecordingError('')
+    setPhase('idle')
+    showNotice('Recording discarded.')
   }
 
   const pauseRecording = () => {
@@ -710,16 +749,26 @@ function RecordingPanel({ language, setLanguage }) {
           {savedRecording ? (
             <div className="saved-audio">
               <p>Your audio recording is ready. Speech-to-text has not been connected.</p>
-              <audio controls preload="metadata" src={savedRecording.url} aria-label="Recorded audio playback">
+              <audio ref={audioRef} controls preload="metadata" src={savedRecording.url} aria-label="Recorded audio playback">
                 Your browser does not support audio playback.
               </audio>
-              <a
-                className="download-recording"
-                href={savedRecording.url}
-                download={`speechflow-recording-${formattedDuration.replace(':', '-')}.${savedRecording.extension}`}
-              >
-                <ArrowDownToLine size={15} /> Download recording
-              </a>
+              <div className="saved-audio-actions">
+                <a
+                  className="download-recording"
+                  href={savedRecording.url}
+                  download={`speechflow-recording-${formattedDuration.replace(':', '-')}.${savedRecording.extension}`}
+                >
+                  <ArrowDownToLine size={15} /> Download recording
+                </a>
+                <button
+                  className="discard-recording-button"
+                  type="button"
+                  aria-label="Discard saved recording"
+                  onClick={discardRecording}
+                >
+                  <Trash2 size={14} /> Discard recording
+                </button>
+              </div>
             </div>
           ) : (
             <div className="transcript-empty">
