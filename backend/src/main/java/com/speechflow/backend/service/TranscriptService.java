@@ -25,6 +25,28 @@ public class TranscriptService {
 			.toList();
 	}
 
+	public List<TranscriptResponse> searchTranscripts(String keyword, String language) {
+		String normalizedKeyword = normalizeKeyword(keyword);
+		String normalizedLanguage = normalizeLanguage(language);
+		List<Transcript> matches;
+
+		if (normalizedKeyword != null && normalizedLanguage != null) {
+			matches = transcriptRepository.findByTranscriptTextContainingIgnoreCaseAndLanguage(
+					normalizedKeyword,
+					normalizedLanguage);
+		} else if (normalizedKeyword != null) {
+			matches = transcriptRepository.findByTranscriptTextContainingIgnoreCase(normalizedKeyword);
+		} else if (normalizedLanguage != null) {
+			matches = transcriptRepository.findByLanguage(normalizedLanguage);
+		} else {
+			matches = transcriptRepository.findAll();
+		}
+
+		return matches.stream()
+			.map(TranscriptResponse::from)
+			.toList();
+	}
+
 	public TranscriptResponse getTranscript(Long id) {
 		return TranscriptResponse.from(findTranscript(id));
 	}
@@ -56,5 +78,13 @@ public class TranscriptService {
 	private Transcript findTranscript(Long id) {
 		return transcriptRepository.findById(id)
 			.orElseThrow(() -> new TranscriptNotFoundException(id));
+	}
+
+	private String normalizeKeyword(String keyword) {
+		return keyword == null || keyword.isBlank() ? null : keyword.trim();
+	}
+
+	private String normalizeLanguage(String language) {
+		return language == null || language.isBlank() ? null : language;
 	}
 }

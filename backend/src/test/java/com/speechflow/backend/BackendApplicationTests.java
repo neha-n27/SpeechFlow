@@ -76,6 +76,34 @@ class BackendApplicationTests {
 	}
 
 	@Test
+	void searchesTranscriptsWithKeywordAndLanguageFilters() throws Exception {
+		when(transcriptService.searchTranscripts("meeting", "en-US"))
+			.thenReturn(List.of(new TranscriptResponse(
+					12L,
+					"Project meeting notes",
+					"en-US",
+					45,
+					Instant.parse("2026-12-09T00:00:00Z"))));
+
+		mockMvc.perform(get("/api/transcripts/search")
+						.param("keyword", "meeting")
+						.param("language", "en-US"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[0].transcriptText").value("Project meeting notes"))
+			.andExpect(jsonPath("$[0].language").value("en-US"));
+	}
+
+	@Test
+	void returnsAnEmptyListWhenTranscriptSearchHasNoMatches() throws Exception {
+		when(transcriptService.searchTranscripts(null, null)).thenReturn(List.of());
+
+		mockMvc.perform(get("/api/transcripts/search"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$").isArray())
+			.andExpect(jsonPath("$").isEmpty());
+	}
+
+	@Test
 	void allowsRequestsFromTheFrontendOrigin() throws Exception {
 		when(transcriptService.getAllTranscripts()).thenReturn(List.of());
 
