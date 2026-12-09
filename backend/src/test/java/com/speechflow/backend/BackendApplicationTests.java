@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.speechflow.backend.controller.TranscriptController;
+import com.speechflow.backend.dto.TranscriptPageResponse;
 import com.speechflow.backend.dto.TranscriptRequest;
 import com.speechflow.backend.dto.TranscriptResponse;
 import com.speechflow.backend.service.TranscriptNotFoundException;
@@ -61,23 +62,89 @@ class BackendApplicationTests {
 
 	@Test
 	void listsTranscripts() throws Exception {
-		when(transcriptService.getAllTranscripts())
-			.thenReturn(List.of(new TranscriptResponse(
+		when(transcriptService.getAllTranscripts(0, 10, "createdAt", "desc"))
+			.thenReturn(new TranscriptPageResponse(List.of(new TranscriptResponse(
 					12L,
 					"Meeting notes",
 					"en-US",
 					45,
-					Instant.parse("2026-12-09T00:00:00Z"))));
+					Instant.parse("2026-12-09T00:00:00Z"))),
+					0,
+					10,
+					1,
+					1,
+					false,
+					false));
 
 		mockMvc.perform(get("/api/transcripts"))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$[0].id").value(12))
-			.andExpect(jsonPath("$[0].language").value("en-US"));
+			.andExpect(jsonPath("$.content[0].id").value(12))
+			.andExpect(jsonPath("$.content[0].language").value("en-US"))
+			.andExpect(jsonPath("$.currentPage").value(0))
+			.andExpect(jsonPath("$.pageSize").value(10))
+			.andExpect(jsonPath("$.totalRecords").value(1))
+			.andExpect(jsonPath("$.totalPages").value(1))
+			.andExpect(jsonPath("$.hasNext").value(false))
+			.andExpect(jsonPath("$.hasPrevious").value(false));
+	}
+
+	@Test
+	void acceptsCustomPaginationAndSortingParameters() throws Exception {
+		when(transcriptService.getAllTranscripts(2, 25, "language", "asc"))
+			.thenReturn(new TranscriptPageResponse(List.of(), 2, 25, 70, 3, false, true));
+
+		mockMvc.perform(get("/api/transcripts")
+						.param("page", "2")
+						.param("size", "25")
+						.param("sortBy", "language")
+						.param("direction", "asc"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.currentPage").value(2))
+			.andExpect(jsonPath("$.pageSize").value(25))
+			.andExpect(jsonPath("$.totalRecords").value(70))
+			.andExpect(jsonPath("$.totalPages").value(3))
+			.andExpect(jsonPath("$.hasPrevious").value(true));
+	}
+
+	@Test
+	void keepsTranscriptSearchAvailableWithPagination() throws Exception {
+		when(transcriptService.searchTranscripts(
+				"meeting",
+				"en-US",
+				1,
+				5,
+				"language",
+				"asc"))
+			.thenReturn(new TranscriptPageResponse(List.of(new TranscriptResponse(
+					12L,
+					"Project meeting notes",
+					"en-US",
+					45,
+					Instant.parse("2026-12-09T00:00:00Z"))),
+					1,
+					5,
+					6,
+					2,
+					false,
+					true));
+
+		mockMvc.perform(get("/api/transcripts/search")
+						.param("keyword", "meeting")
+						.param("language", "en-US")
+						.param("page", "1")
+						.param("size", "5")
+						.param("sortBy", "language")
+						.param("direction", "asc"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.content[0].transcriptText").value("Project meeting notes"))
+			.andExpect(jsonPath("$.currentPage").value(1))
+			.andExpect(jsonPath("$.pageSize").value(5));
 	}
 
 	@Test
 	void allowsRequestsFromTheFrontendOrigin() throws Exception {
-		when(transcriptService.getAllTranscripts()).thenReturn(List.of());
+		when(transcriptService.getAllTranscripts(0, 10, "createdAt", "desc"))
+			.thenReturn(new TranscriptPageResponse(List.of(), 0, 10, 0, 0, false, false));
 
 		mockMvc.perform(get("/api/transcripts").header("Origin", "http://localhost:5173"))
 			.andExpect(status().isOk())
